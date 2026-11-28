@@ -1,771 +1,694 @@
+```html
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Générateur Aléatoire Pocket Option — Double Roue de la Chance</title>
+  <title>SEIGNEUR JÉSUS • 50 Ordres Parlés (10s / 7s)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Police Inter & JetBrains Mono -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
-  <!-- Font Awesome pour les icônes -->
+  <!-- Polices Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <!-- Icônes Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <!-- Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
   <style>
+    /* Palette sombre ardoise */
     body {
       font-family: 'Inter', sans-serif;
       background-color: #131822;
       color: #f1f5f9;
+      margin: 0;
+      padding: 0;
       overflow-x: hidden;
     }
+
     .font-mono-num {
       font-family: 'JetBrains Mono', monospace;
     }
+
     .po-panel {
       background-color: #18202c;
       border-color: #283344;
     }
+
     .po-card {
       background-color: #1e2736;
       border: 1px solid #2d384b;
     }
-    .po-subcard {
+
+    .po-box {
       background-color: #131822;
       border: 1px solid #2d384b;
     }
-    .po-btn-spin {
+
+    /* Badges ACHAT (vert) et VENTE (rouge) */
+    .buy-badge {
+      background-color: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .sell-badge {
+      background-color: rgba(244, 63, 94, 0.16);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    /* Égaliseur animé pendant la parole */
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+    }
+
+    .eq-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: #38bdf8;
+      opacity: 0.45;
+      transition: height 0.2s ease, opacity 0.2s ease;
+    }
+
+    .eq-active .eq-bar {
+      opacity: 1;
+      animation: eqPulse 0.65s infinite ease-in-out;
+    }
+
+    .eq-active .eq-bar:nth-child(2) {
+      animation-delay: 0.12s;
+      background-color: #34d399;
+    }
+
+    .eq-active .eq-bar:nth-child(3) {
+      animation-delay: 0.24s;
+      background-color: #facc15;
+    }
+
+    .eq-active .eq-bar:nth-child(4) {
+      animation-delay: 0.36s;
+      background-color: #34d399;
+    }
+
+    .eq-active .eq-bar:nth-child(5) {
+      animation-delay: 0.48s;
+      background-color: #38bdf8;
+    }
+
+    @keyframes eqPulse {
+      0%, 100% { height: 5px; }
+      50% { height: 22px; }
+    }
+
+    /* Mise en évidence de la ligne active en cours de lecture */
+    .row-active {
+      border-color: #38bdf8 !important;
+      background-color: rgba(56, 189, 248, 0.14) !important;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Bouton principal de nouvelle série */
+    .po-primary-btn {
       background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-      box-shadow: 0 6px 24px rgba(37, 99, 235, 0.45);
+      box-shadow: 0 6px 22px rgba(37, 99, 235, 0.42);
       transition: all 0.2s ease;
     }
-    .po-btn-spin:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(37, 99, 235, 0.65);
+
+    .po-primary-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(37, 99, 235, 0.6);
       filter: brightness(1.06);
-    }
-    .po-btn-spin:active:not(:disabled) {
-      transform: scale(0.98);
-    }
-    .po-btn-spin:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    /* Conteneur des roues responsives */
-    .wheel-wrapper {
-      position: relative;
-      width: 230px;
-      height: 230px;
-      margin: 0 auto;
-    }
-    @media (min-width: 640px) {
-      .wheel-wrapper {
-        width: 260px;
-        height: 260px;
-      }
-    }
-
-    /* Pointeur doré en haut de chaque roue */
-    .wheel-pointer {
-      position: absolute;
-      top: -13px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 14px solid transparent;
-      border-right: 14px solid transparent;
-      border-top: 24px solid #facc15;
-      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.75));
-      z-index: 20;
-    }
-
-    canvas.wheel-canvas {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 5px rgba(255, 255, 255, 0.08);
-      transition: transform 3.5s cubic-bezier(0.15, 0.88, 0.22, 1);
-    }
-
-    .glow-buy {
-      border-color: #10b981 !important;
-      box-shadow: 0 0 28px rgba(16, 185, 129, 0.25);
-    }
-    .glow-sell {
-      border-color: #f43f5e !important;
-      box-shadow: 0 0 28px rgba(244, 63, 94, 0.25);
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-  <!-- En-tête -->
+  <!-- En-tête fixe -->
   <header class="po-panel border-b sticky top-0 z-30 px-4 py-3">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg shrink-0">
-          <i class="fa-solid fa-dharmachakra text-white text-xl"></i>
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center space-x-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-blue-600 flex items-center justify-center shadow shrink-0">
+          <i class="fa-solid fa-crown text-slate-950 text-sm"></i>
         </div>
-        <div>
-          <h1 class="font-extrabold text-sm sm:text-lg text-white leading-tight">
-            Pocket Option <span class="text-blue-400">Double Roue</span>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-sm sm:text-base text-white leading-tight truncate">
+            SEIGNEUR JÉSUS • <span class="text-blue-400">50 Ordres Parlés (10s / 7s)</span>
           </h1>
-          <p class="text-[11px] text-slate-400">Mode Turbo Court • S3 à M3 uniquement</p>
+          <p class="text-[11px] text-slate-400 truncate">
+            Parole directe • Durées exclusives : 10s et 7s
+          </p>
         </div>
       </div>
 
-      <div class="flex items-center space-x-2">
-        <!-- Bouton Son ON/OFF -->
-        <button id="soundToggleBtn" type="button" title="Activer ou couper les effets sonores"
-          class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 transition">
-          <i id="soundIcon" class="fa-solid fa-volume-high text-emerald-400"></i>
-          <span class="hidden sm:inline">Son</span>
-        </button>
-        <span class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-500/30">
-          S3 – M3
-        </span>
-      </div>
+      <span id="orderCounterBadge" class="font-mono-num text-xs font-bold px-2.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-500/30 shrink-0">
+        50 / 50 ordres
+      </span>
     </div>
   </header>
 
-  <!-- Contenu Principal -->
-  <main class="max-w-4xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+  <!-- Bandeau de notification non bloquant -->
+  <div id="statusToast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md po-card border-emerald-500/50 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
+    <div class="flex items-center space-x-2.5 text-xs font-semibold">
+      <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+      <span id="toastMessage">Prêt</span>
+    </div>
+    <button id="toastCloseBtn" type="button" aria-label="Fermer" class="text-slate-400 hover:text-white p-1">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
 
-    <!-- Section 1 : Filtre des temps (Mode Turbo S3 - M3) -->
-    <section class="po-card rounded-2xl p-4 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center space-x-2">
-          <i class="fa-solid fa-sliders text-blue-400 text-xs"></i>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Filtre des temps actifs (Turbo S3 – M3)
+  <!-- Contenu principal -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+
+    <!-- Bannière vocale en direct de SEIGNEUR JÉSUS -->
+    <section id="liveSpeakerBanner" class="po-card rounded-2xl p-4 sm:p-5 shadow-xl border-2 border-blue-500/35 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center space-x-2.5">
+          <span id="speakerStatusPill" class="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700">
+            <span id="speakerStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="speakerStatusText">SEIGNEUR JÉSUS • Prêt à parler</span>
           </span>
         </div>
-        <button id="selectAllBtn" type="button"
-          class="text-xs font-semibold text-blue-400 hover:text-blue-300 underline underline-offset-2 transition">
-          Tout sélectionner (S3 – M3)
+
+        <!-- Égaliseur audio animé pendant la parole -->
+        <div class="flex items-center space-x-2.5">
+          <span id="eqCaption" class="font-mono-num text-[11px] text-slate-400">Voix en attente</span>
+          <div id="audioEqualizer" class="eq-bars" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Affichage de la parole en cours -->
+      <div class="po-box rounded-2xl p-4 sm:p-5 space-y-1.5">
+        <div id="currentOrderLabel" class="font-mono-num text-xs font-bold uppercase tracking-wider text-amber-400">
+          PAROLE DU SEIGNEUR JÉSUS • ORDRE #01
+        </div>
+        <div id="currentSpokenText" class="text-lg sm:text-2xl font-extrabold text-white leading-snug break-words">
+          Chargement des 50 instructions...
+        </div>
+        <div id="currentOrderMeta" class="text-xs text-slate-400">
+          Clique sur n'importe quelle ligne ou lance la séquence complète.
+        </div>
+      </div>
+
+      <!-- Contrôles de débit de parole et pause entre deux ordres -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="po-box rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="rateSlider" class="font-bold text-slate-300">
+              <i class="fa-solid fa-gauge-high text-blue-400 mr-1.5"></i>Débit de parole
+            </label>
+            <span id="rateValueDisplay" class="font-mono-num font-bold text-blue-300">0.95x</span>
+          </div>
+          <input id="rateSlider" type="range" min="0.70" max="1.30" step="0.05" value="0.95"
+            class="w-full accent-blue-500 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>Posé (0.70x)</span>
+            <span>Clair (0.95x)</span>
+            <span>Soutenu (1.30x)</span>
+          </div>
+        </div>
+
+        <div class="po-box rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="pauseSlider" class="font-bold text-slate-300">
+              <i class="fa-regular fa-hourglass-half text-amber-400 mr-1.5"></i>Pause entre deux ordres
+            </label>
+            <span id="pauseValueDisplay" class="font-mono-num font-bold text-amber-300">0.6s</span>
+          </div>
+          <input id="pauseSlider" type="range" min="0.2" max="2.5" step="0.1" value="0.6"
+            class="w-full accent-amber-400 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>Courte (0.2s)</span>
+            <span>Calme (0.6s)</span>
+            <span>Longue (2.5s)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions principales : Nouvelle série de 50 ordres / Lire toute la séquence / Copier les 50 -->
+    <section class="po-card rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row gap-3">
+        <button id="newSeriesBtn" type="button"
+          class="flex-1 po-primary-btn text-white font-extrabold text-sm sm:text-base py-3.5 px-5 rounded-2xl flex items-center justify-center space-x-2.5">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>Nouvelle série de 50 ordres</span>
         </button>
-      </div>
 
-      <!-- Grille des 5 intervalles autorisés -->
-      <div id="timeFilterGrid" class="grid grid-cols-5 gap-2"></div>
+        <div class="grid grid-cols-2 gap-3 lg:w-auto">
+          <button id="toggleSequenceBtn" type="button"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl transition flex items-center justify-center space-x-2 shadow">
+            <i id="seqBtnIcon" class="fa-solid fa-play"></i>
+            <span id="seqBtnLabel">Lire toute la séquence</span>
+          </button>
 
-      <p class="text-[11px] text-slate-400 mt-2.5 flex items-center gap-1.5">
-        <i class="fa-solid fa-circle-info text-blue-400"></i>
-        <span>Les durées longues (5m, 30m, 1h, 4h) sont désactivées. Au moins 1 intervalle reste actif.</span>
-      </p>
-    </section>
-
-    <!-- Section 2 : Double Roue de la Chance -->
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <!-- Roue 1 : Direction -->
-      <div class="po-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
-        <div class="flex items-center justify-center space-x-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h2 class="text-sm font-extrabold text-white uppercase tracking-wider">Roue 1 • Direction</h2>
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-        </div>
-
-        <div class="wheel-wrapper">
-          <div class="wheel-pointer"></div>
-          <canvas id="dirWheel" width="520" height="520" class="wheel-canvas"></canvas>
-        </div>
-
-        <div id="dirBadge" class="inline-block px-4 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm font-extrabold text-slate-300">
-          ACHAT ou VENTE
+          <button id="copyAllBtn" type="button"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm py-3.5 px-4 rounded-2xl transition flex items-center justify-center space-x-2">
+            <i id="copyBtnIcon" class="fa-regular fa-copy"></i>
+            <span id="copyBtnLabel">Copier les 50</span>
+          </button>
         </div>
       </div>
 
-      <!-- Roue 2 : Intervalles de temps -->
-      <div class="po-card rounded-2xl p-5 text-center space-y-3 shadow-xl">
-        <div class="flex items-center justify-center space-x-2">
-          <i class="fa-regular fa-clock text-blue-400 text-sm"></i>
-          <h2 class="text-sm font-extrabold text-white uppercase tracking-wider">Roue 2 • Temps</h2>
+      <!-- Résumé des 50 ordres + Filtres (Tous (50), Achète, Vend) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800">
+        <div class="flex items-center space-x-3 text-xs font-mono-num">
+          <span class="text-slate-400">Total : <strong class="text-white">50</strong></span>
+          <span class="text-emerald-400">Achète : <strong id="buyCountEl">0</strong></span>
+          <span class="text-rose-400">Vend : <strong id="sellCountEl">0</strong></span>
         </div>
 
-        <div class="wheel-wrapper">
-          <div class="wheel-pointer"></div>
-          <canvas id="timeWheel" width="520" height="520" class="wheel-canvas"></canvas>
-        </div>
-
-        <div id="timeBadge" class="inline-block px-4 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm font-extrabold text-blue-400 font-mono-num">
-          S3 • S15 • S30 • M1 • M3
+        <div class="flex items-center space-x-1.5">
+          <button type="button" data-filter="ALL"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition">
+            Tous (50)
+          </button>
+          <button type="button" data-filter="ACHAT"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition">
+            Achète
+          </button>
+          <button type="button" data-filter="VENTE"
+            class="filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition">
+            Vend
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- Bouton central TOURNER LES ROUES -->
-    <section class="po-card rounded-2xl p-4 shadow-xl space-y-4">
-      <button id="spinBtn" type="button"
-        class="w-full po-btn-spin text-white font-black py-4 px-6 rounded-2xl text-base sm:text-lg tracking-wide flex items-center justify-center space-x-3">
-        <i class="fa-solid fa-play text-lg"></i>
-        <span>TOURNER LES ROUES</span>
-      </button>
-
-      <!-- Section 3 : Panneau de Résultat & Chronomètre intégré -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-        <!-- Résultat du tirage -->
-        <div id="resultCard" class="po-subcard rounded-2xl p-4 flex flex-col items-center justify-center text-center border-2 border-slate-800 transition-all">
-          <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-            Signal Généré
-          </span>
-          <div id="resultSignalText" class="text-2xl sm:text-3xl font-black text-white mt-1.5 tracking-wide">
-            EN ATTENTE
-          </div>
-          <div id="resultSubText" class="text-xs text-slate-400 mt-1 font-mono-num">
-            Lancez les roues pour obtenir un signal
-          </div>
-        </div>
-
-        <!-- Chronomètre de position intégré -->
-        <div class="po-subcard rounded-2xl p-4 flex flex-col justify-between space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Chronomètre de Position
-            </span>
-            <span id="timerStatusBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-semibold">
-              Prêt
-            </span>
-          </div>
-
-          <div class="flex items-center justify-between gap-2">
-            <div id="countdownDisplay" class="font-mono-num text-3xl sm:text-4xl font-black text-white tracking-wider">
-              00:15
-            </div>
-
-            <div class="flex items-center space-x-1.5">
-              <button id="startPauseTimerBtn" type="button"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 shadow">
-                <i id="timerBtnIcon" class="fa-solid fa-play"></i>
-                <span id="timerBtnLabel">Démarrer le chrono</span>
-              </button>
-              <button id="resetTimerBtn" type="button" title="Réinitialiser le chronomètre"
-                class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold p-2.5 rounded-xl transition">
-                <i class="fa-solid fa-rotate-right"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Barre de progression visuelle -->
-          <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-            <div id="timerProgressBar" class="bg-blue-500 h-full w-full transition-all duration-200"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 4 : Historique rapide des derniers tirages de la session -->
-    <section class="po-card rounded-2xl p-4 shadow-xl space-y-3">
+    <!-- Liste interactive des 50 ordres parlés -->
+    <section class="po-card rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
       <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <i class="fa-solid fa-clock-rotate-left text-blue-400 text-xs"></i>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Historique rapide de la session
-          </span>
-          <span id="historyCountBadge" class="text-[11px] font-mono-num px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
-            0
-          </span>
-        </div>
-        <button id="clearHistoryBtn" type="button"
-          class="text-xs text-slate-400 hover:text-rose-400 font-medium transition">
-          Effacer
-        </button>
+        <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-200">
+          Les 50 Instructions de SEIGNEUR JÉSUS
+        </h2>
+        <span class="text-[11px] text-slate-400">
+          Clique sur une ligne pour l'écouter
+        </span>
       </div>
 
-      <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
-        <div class="text-center text-xs text-slate-500 py-4 bg-slate-900/50 rounded-xl border border-slate-800/80">
-          Aucun tirage effectué pour le moment
-        </div>
-      </div>
+      <div id="ordersListContainer" class="space-y-2 max-h-[560px] overflow-y-auto pr-1"></div>
     </section>
 
   </main>
 
   <!-- Pied de page -->
-  <footer class="text-center text-xs text-slate-500 py-4 px-4">
-    Générateur Aléatoire Pocket Option • Intervalles autorisés : S3, S15, S30, M1, M3
+  <footer class="po-panel border-t text-center text-[11px] text-slate-400 py-3.5 px-4">
+    SEIGNEUR JÉSUS • 50 Ordres Parlés — Durées exclusives : 10s et 7s
   </footer>
 
   <script>
-    // Configuration stricte des segments de la Roue 1 (Direction)
-    const DIRECTIONS = [
-      { label: 'ACHAT', color: '#10b981' },
-      { label: 'VENTE', color: '#f43f5e' },
-      { label: 'ACHAT', color: '#059669' },
-      { label: 'VENTE', color: '#e11d48' },
-      { label: 'ACHAT', color: '#10b981' },
-      { label: 'VENTE', color: '#f43f5e' }
+    // Durées autorisées exclusivement : 10s et 7s
+    const INTERVALS = [
+      { code: '10s', spoken: '10 secondes' },
+      { code: '7s', spoken: '7 secondes' }
     ];
 
-    // Configuration stricte des 5 intervalles courts autorisés (sans M5, M30, H1, H4)
-    const TIME_INTERVALS = [
-      { code: 'S3',  seconds: 3,   formatted: '00:00:03', color: '#2563eb', active: true },
-      { code: 'S15', seconds: 15,  formatted: '00:00:15', color: '#0284c7', active: true },
-      { code: 'S30', seconds: 30,  formatted: '00:00:30', color: '#4f46e5', active: true },
-      { code: 'M1',  seconds: 60,  formatted: '00:01:00', color: '#7c3aed', active: true },
-      { code: 'M3',  seconds: 180, formatted: '00:03:00', color: '#0d9488', active: true }
+    // Formulations naturelles et posées comme si SEIGNEUR JÉSUS parle directement
+    const PHRASES_BUY = [
+      (n, d) => `Achète pour ${d.code}`,
+      (n, d) => `Mon enfant, achète pour ${d.code}`,
+      (n, d) => `Sur le ${n}e trade, achète pour ${d.code}`,
+      (n, d) => `Mon enfant, sur le trade ${n}, achète pour ${d.code}`,
+      (n, d) => `Garde la paix, trade ${n} : achète pour ${d.code}`,
+      (n, d) => `Avance avec assurance, trade numéro ${n}, achète pour ${d.code}`,
+      (n, d) => `Je te dis : sur le ${n}e trade, achète pour ${d.code}`,
+      (n, d) => `Reste ferme, trade ${n}, achète pour ${d.code}`
+    ];
+
+    const PHRASES_SELL = [
+      (n, d) => `Vend pour ${d.code}`,
+      (n, d) => `Mon enfant, vend pour ${d.code}`,
+      (n, d) => `Sur le ${n}e trade, vend pour ${d.code}`,
+      (n, d) => `Mon enfant, sur le trade ${n}, vend pour ${d.code}`,
+      (n, d) => `Garde la paix, trade ${n} : vend pour ${d.code}`,
+      (n, d) => `Avance avec assurance, trade numéro ${n}, vend pour ${d.code}`,
+      (n, d) => `Je te dis : sur le ${n}e trade, vend pour ${d.code}`,
+      (n, d) => `Reste ferme, trade ${n}, vend pour ${d.code}`
     ];
 
     // État de l'application
-    let dirRotation = 0;
-    let timeRotation = 0;
-    let isSpinning = false;
-    let soundEnabled = true;
+    let orders = [];
+    let currentFilter = 'ALL';
+    let activeOrderNum = 1;
+    let isSequenceRunning = false;
+    let sequenceSessionId = 0;
+    let speechRate = 0.95;
+    let pauseSeconds = 0.6;
+    let lastPhraseIdx = -1;
 
-    let selectedTimeframe = TIME_INTERVALS[1]; // S15 par défaut avant premier tirage
-    let remainingSeconds = selectedTimeframe.seconds;
-    let timerInterval = null;
-    let isTimerRunning = false;
+    // Références DOM
+    const ordersListContainer = document.getElementById('ordersListContainer');
+    const equalizerEl = document.getElementById('audioEqualizer');
+    const toggleSequenceBtn = document.getElementById('toggleSequenceBtn');
+    const seqBtnLabel = document.getElementById('seqBtnLabel');
+    const seqBtnIcon = document.getElementById('seqBtnIcon');
 
-    let drawHistory = [];
-    let audioCtx = null;
-
-    // Éléments DOM
-    const dirCanvas = document.getElementById('dirWheel');
-    const timeCanvas = document.getElementById('timeWheel');
-    const timeFilterGrid = document.getElementById('timeFilterGrid');
-    const spinBtn = document.getElementById('spinBtn');
-
-    const dirBadge = document.getElementById('dirBadge');
-    const timeBadge = document.getElementById('timeBadge');
-    const resultCard = document.getElementById('resultCard');
-    const resultSignalText = document.getElementById('resultSignalText');
-    const resultSubText = document.getElementById('resultSubText');
-
-    const countdownDisplay = document.getElementById('countdownDisplay');
-    const timerStatusBadge = document.getElementById('timerStatusBadge');
-    const timerProgressBar = document.getElementById('timerProgressBar');
-    const startPauseTimerBtn = document.getElementById('startPauseTimerBtn');
-    const timerBtnIcon = document.getElementById('timerBtnIcon');
-    const timerBtnLabel = document.getElementById('timerBtnLabel');
-    const resetTimerBtn = document.getElementById('resetTimerBtn');
-
-    // Synthèse audio Web Audio API (aucun fichier externe requis)
-    function getAudioContext() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
+    // Notification discrète non bloquante
+    function showToast(message, isWarning = false) {
+      try {
+        const toast = document.getElementById('statusToast');
+        const msgEl = document.getElementById('toastMessage');
+        const iconEl = document.getElementById('toastIcon');
+        msgEl.textContent = message;
+        iconEl.className = isWarning
+          ? 'fa-solid fa-circle-exclamation text-amber-400 text-base'
+          : 'fa-solid fa-circle-check text-emerald-400 text-base';
+        toast.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      } catch (e) {
+        // Ignorer
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      return audioCtx;
     }
 
-    function playTickSound() {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(520, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.04);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.045);
-      } catch (e) {}
-    }
+    document.getElementById('toastCloseBtn').addEventListener('click', () => {
+      document.getElementById('statusToast').classList.add('hidden');
+    });
 
-    function playWinFanfare() {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          const start = ctx.currentTime + idx * 0.07;
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.12, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.26);
-        });
-      } catch (e) {}
-    }
+    // Met à jour l'état visuel de la bannière et de l'égaliseur
+    function setSpeakerVisualState(isSpeaking, captionText) {
+      const dotEl = document.getElementById('speakerStatusDot');
+      const textEl = document.getElementById('speakerStatusText');
+      const eqCaptionEl = document.getElementById('eqCaption');
 
-    function playExpirationBeep() {
-      if (!soundEnabled) return;
-      try {
-        const ctx = getAudioContext();
-        if (!ctx) return;
-        [0, 0.22].forEach((offset) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          const start = ctx.currentTime + offset;
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, start);
-          gain.gain.setValueAtTime(0.18, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.19);
-        });
-      } catch (e) {}
-    }
-
-    // Gestion du bouton Son ON/OFF
-    document.getElementById('soundToggleBtn').addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      const icon = document.getElementById('soundIcon');
-      if (soundEnabled) {
-        icon.className = 'fa-solid fa-volume-high text-emerald-400';
-        playTickSound();
+      if (isSpeaking) {
+        equalizerEl.classList.add('eq-active');
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        textEl.textContent = 'SEIGNEUR JÉSUS • Parle en direct';
+        eqCaptionEl.textContent = captionText || 'En train de parler...';
       } else {
-        icon.className = 'fa-solid fa-volume-xmark text-slate-500';
+        equalizerEl.classList.remove('eq-active');
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        textEl.textContent = 'SEIGNEUR JÉSUS • Prêt à parler';
+        eqCaptionEl.textContent = captionText || 'Voix en attente';
       }
-    });
-
-    // Récupère les intervalles actuellement cochés
-    function getActiveIntervals() {
-      const active = TIME_INTERVALS.filter(t => t.active);
-      return active.length > 0 ? active : [TIME_INTERVALS[1]];
     }
 
-    // Dessin d'une roue sur Canvas haute netteté
-    function drawWheel(canvas, items, getLabel, getColor) {
-      const ctx = canvas.getContext('2d');
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const radius = cx - 10;
-      const count = items.length;
-      const arc = (Math.PI * 2) / count;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = 0; i < count; i++) {
-        // Angle de départ avec 0 rad en haut (-Math.PI / 2)
-        const startAngle = i * arc - Math.PI / 2;
-        const endAngle = startAngle + arc;
-
-        // Quartier coloré
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius, startAngle, endAngle);
-        ctx.closePath();
-        ctx.fillStyle = getColor(items[i], i);
-        ctx.fill();
-
-        // Séparateur sombre net
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#131822';
-        ctx.stroke();
-
-        // Texte orienté radialement
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(startAngle + arc / 2);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#ffffff';
-        ctx.font = count <= 3 ? '900 34px Inter, sans-serif' : '900 30px Inter, sans-serif';
-        ctx.shadowColor = 'rgba(0,0,0,0.45)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(getLabel(items[i]), radius - 28, 11);
-        ctx.restore();
+    // Compose une instruction naturelle pour le trade numéro n
+    function createNaturalInstruction(num, side, intervalObj) {
+      if (num === 27) {
+        return side === 'ACHAT'
+          ? `Sur le 27e trade, achète pour ${intervalObj.code}`
+          : `Sur le 27e trade, vend pour ${intervalObj.code}`;
       }
 
-      // Anneau extérieur discret
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = '#2d384b';
-      ctx.stroke();
-
-      // Moyeu central doré
-      ctx.beginPath();
-      ctx.arc(cx, cy, 30, 0, Math.PI * 2);
-      ctx.fillStyle = '#131822';
-      ctx.fill();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#facc15';
-      ctx.stroke();
+      const pool = side === 'ACHAT' ? PHRASES_BUY : PHRASES_SELL;
+      let idx = Math.floor(Math.random() * pool.length);
+      if (pool.length > 1 && idx === lastPhraseIdx) {
+        idx = (idx + 1) % pool.length;
+      }
+      lastPhraseIdx = idx;
+      return pool[idx](num, intervalObj);
     }
 
-    function rebuildAllWheels() {
-      drawWheel(dirCanvas, DIRECTIONS, item => item.label, item => item.color);
-      const activeTimes = getActiveIntervals();
-      drawWheel(timeCanvas, activeTimes, item => item.code, item => item.color);
-      timeBadge.textContent = activeTimes.map(t => t.code).join(' • ');
-    }
+    // Génère exactement 50 ordres (ACHAT / VENTE sur 10s ou 7s)
+    function generateFiftyOrders() {
+      const list = [];
+      for (let i = 1; i <= 50; i++) {
+        const side = Math.random() < 0.5 ? 'ACHAT' : 'VENTE';
+        const intervalObj = INTERVALS[Math.floor(Math.random() * INTERVALS.length)];
+        const instruction = createNaturalInstruction(i, side, intervalObj);
+        const speechPayload = instruction
+          .replace(/\b10s\b/g, '10 secondes')
+          .replace(/\b7s\b/g, '7 secondes');
 
-    // Affichage des boutons de filtre des 5 temps
-    function renderTimeFilterButtons() {
-      timeFilterGrid.innerHTML = '';
-      TIME_INTERVALS.forEach((tf) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.innerHTML = `
-          <div class="font-extrabold text-xs sm:text-sm">${tf.code}</div>
-          <div class="text-[10px] opacity-80 font-mono-num">${tf.formatted.slice(3)}</div>
-        `;
-        btn.className = tf.active
-          ? 'py-2.5 px-1 rounded-xl bg-blue-600 text-white border border-blue-400 shadow-md transition flex flex-col items-center justify-center'
-          : 'py-2.5 px-1 rounded-xl bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-slate-200 transition flex flex-col items-center justify-center';
-
-        btn.addEventListener('click', () => {
-          if (isSpinning) return;
-          const activeCount = TIME_INTERVALS.filter(t => t.active).length;
-          if (tf.active && activeCount === 1) return; // Toujours garder au moins 1 temps actif
-          tf.active = !tf.active;
-          playTickSound();
-          renderTimeFilterButtons();
-          rebuildAllWheels();
+        list.push({
+          num: i,
+          side,
+          duration: intervalObj.code,
+          instruction,
+          speechPayload
         });
+      }
+      return list;
+    }
 
-        timeFilterGrid.appendChild(btn);
+    // Arrête proprement toute lecture vocale ou séquence en cours
+    function stopPlayback() {
+      sequenceSessionId++;
+      isSequenceRunning = false;
+      seqBtnLabel.textContent = 'Lire toute la séquence';
+      seqBtnIcon.className = 'fa-solid fa-play';
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {
+        // Ignorer
+      }
+      setSpeakerVisualState(false, 'Voix en attente');
+    }
+
+    // Prononce une phrase avec speechSynthesis (fr-FR) en respectant le débit choisi
+    function speakFrenchSentence(text, onFinished) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          if (onFinished) setTimeout(onFinished, 800);
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'fr-FR';
+        utter.rate = speechRate;
+        utter.pitch = 0.96;
+
+        let done = false;
+        const complete = () => {
+          if (done) return;
+          done = true;
+          if (onFinished) onFinished();
+        };
+
+        utter.onend = complete;
+        utter.onerror = complete;
+        window.speechSynthesis.speak(utter);
+
+        // Sécurité pour garantir l'avancement même si un navigateur coupe l'événement
+        const guardMs = Math.max(1500, Math.round((text.length * 85) / Math.max(0.5, speechRate)));
+        setTimeout(complete, guardMs);
+      } catch (e) {
+        if (onFinished) onFinished();
+      }
+    }
+
+    // Met à jour la bannière en haut avec l'ordre sélectionné ou en cours de lecture
+    function updateBannerForOrder(order, prefixLabel) {
+      if (!order) return;
+      document.getElementById('currentOrderLabel').textContent =
+        `${prefixLabel || 'PAROLE DU SEIGNEUR JÉSUS'} • ORDRE #${String(order.num).padStart(2, '0')}`;
+      document.getElementById('currentSpokenText').textContent = `"${order.instruction}"`;
+      document.getElementById('currentOrderMeta').textContent =
+        `Action : ${order.side === 'ACHAT' ? 'Achète' : 'Vend'} • Durée : ${order.duration}`;
+    }
+
+    // Lit une ligne précise au clic
+    function speakSingleOrder(order) {
+      if (!order) return;
+      stopPlayback();
+      const mySession = sequenceSessionId;
+      activeOrderNum = order.num;
+      renderOrders();
+      updateBannerForOrder(order, 'PAROLE DU SEIGNEUR JÉSUS');
+      setSpeakerVisualState(true, `Ordre #${String(order.num).padStart(2, '0')} en cours...`);
+
+      speakFrenchSentence(order.speechPayload, () => {
+        if (mySession === sequenceSessionId && !isSequenceRunning) {
+          setSpeakerVisualState(false, `Ordre #${String(order.num).padStart(2, '0')} prononcé`);
+        }
       });
     }
 
-    // Tout sélectionner (S3 - M3)
-    document.getElementById('selectAllBtn').addEventListener('click', () => {
-      if (isSpinning) return;
-      TIME_INTERVALS.forEach(t => (t.active = true));
-      playTickSound();
-      renderTimeFilterButtons();
-      rebuildAllWheels();
-    });
+    // Met à jour les compteurs et affiche la liste filtrée des 50 ordres
+    function renderOrders() {
+      const buyTotal = orders.filter(o => o.side === 'ACHAT').length;
+      const sellTotal = orders.filter(o => o.side === 'VENTE').length;
 
-    // Gestion du chronomètre intégré
-    function formatMMSS(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, '0');
-      const s = (sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
+      document.getElementById('buyCountEl').textContent = String(buyTotal);
+      document.getElementById('sellCountEl').textContent = String(sellTotal);
 
-    function configureTimerForTimeframe(tf) {
-      stopTimer();
-      selectedTimeframe = tf;
-      remainingSeconds = tf.seconds;
-      countdownDisplay.textContent = formatMMSS(remainingSeconds);
-      timerProgressBar.style.width = '100%';
-      timerProgressBar.className = 'bg-blue-500 h-full w-full transition-all duration-200';
-      timerStatusBadge.textContent = `Prêt (${tf.code})`;
-      timerStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-semibold';
-    }
+      const visibleOrders = orders.filter(o => currentFilter === 'ALL' || o.side === currentFilter);
+      document.getElementById('orderCounterBadge').textContent =
+        currentFilter === 'ALL' ? '50 / 50 ordres' : `${visibleOrders.length} / 50 ordres`;
 
-    function startTimer() {
-      if (isTimerRunning) {
-        stopTimer();
-        return;
-      }
-      if (remainingSeconds <= 0) {
-        remainingSeconds = selectedTimeframe.seconds;
-      }
-
-      isTimerRunning = true;
-      timerBtnIcon.className = 'fa-solid fa-pause';
-      timerBtnLabel.textContent = 'Pause';
-      startPauseTimerBtn.classList.replace('bg-emerald-600', 'bg-amber-600');
-      startPauseTimerBtn.classList.replace('hover:bg-emerald-500', 'hover:bg-amber-500');
-
-      timerStatusBadge.textContent = 'En cours...';
-      timerStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-400 font-bold';
-
-      timerInterval = setInterval(() => {
-        remainingSeconds--;
-        const safeSec = Math.max(0, remainingSeconds);
-        countdownDisplay.textContent = formatMMSS(safeSec);
-
-        const pct = (safeSec / selectedTimeframe.seconds) * 100;
-        timerProgressBar.style.width = `${pct}%`;
-
-        if (safeSec <= 3 && safeSec > 0) {
-          timerProgressBar.className = 'bg-amber-400 h-full transition-all duration-200';
-        }
-
-        if (remainingSeconds <= 0) {
-          stopTimer();
-          timerProgressBar.className = 'bg-emerald-400 h-full transition-all duration-200';
-          timerStatusBadge.textContent = 'Expiré !';
-          timerStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold';
-          playExpirationBeep();
-        }
-      }, 1000);
-    }
-
-    function stopTimer() {
-      clearInterval(timerInterval);
-      isTimerRunning = false;
-      timerBtnIcon.className = 'fa-solid fa-play';
-      timerBtnLabel.textContent = 'Démarrer le chrono';
-      startPauseTimerBtn.classList.replace('bg-amber-600', 'bg-emerald-600');
-      startPauseTimerBtn.classList.replace('hover:bg-amber-500', 'hover:bg-emerald-500');
-    }
-
-    startPauseTimerBtn.addEventListener('click', startTimer);
-    resetTimerBtn.addEventListener('click', () => {
-      playTickSound();
-      configureTimerForTimeframe(selectedTimeframe);
-    });
-
-    // Historique des tirages
-    function addHistoryEntry(direction, timeframe) {
-      const now = new Date();
-      const timeStr = now.toTimeString().slice(0, 8);
-      drawHistory.unshift({
-        time: timeStr,
-        direction,
-        code: timeframe.code,
-        formatted: timeframe.formatted
-      });
-      if (drawHistory.length > 20) drawHistory.pop();
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const list = document.getElementById('historyList');
-      const countBadge = document.getElementById('historyCountBadge');
-      countBadge.textContent = drawHistory.length;
-
-      if (drawHistory.length === 0) {
-        list.innerHTML = `
-          <div class="text-center text-xs text-slate-500 py-4 bg-slate-900/50 rounded-xl border border-slate-800/80">
-            Aucun tirage effectué pour le moment
-          </div>`;
-        return;
-      }
-
-      list.innerHTML = drawHistory.map((entry, index) => {
-        const isBuy = entry.direction === 'ACHAT';
+      ordersListContainer.innerHTML = visibleOrders.map(order => {
+        const isBuy = order.side === 'ACHAT';
+        const isCurrent = order.num === activeOrderNum;
         return `
-          <div class="flex items-center justify-between bg-slate-900/80 border ${index === 0 ? 'border-blue-500/40' : 'border-slate-800'} rounded-xl px-3.5 py-2.5 text-xs">
-            <div class="flex items-center space-x-2.5">
-              <span class="font-mono-num text-slate-500">${entry.time}</span>
-              <span class="font-extrabold px-2 py-0.5 rounded-md ${isBuy ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
-                <i class="fa-solid ${isBuy ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'} mr-1"></i>${entry.direction}
-              </span>
-              <span class="font-mono-num font-bold px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300">
-                ${entry.code}
-              </span>
+          <div data-num="${order.num}"
+            class="order-card-row cursor-pointer po-box rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 transition hover:border-blue-500/60 ${
+              isCurrent ? 'row-active' : ''
+            }">
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <span class="font-mono-num text-xs font-bold text-slate-400 shrink-0">#${String(order.num).padStart(2, '0')}</span>
+              <span class="text-xs sm:text-sm font-semibold text-white truncate">${order.instruction}</span>
             </div>
-            <span class="font-mono-num text-slate-400">${entry.formatted}</span>
+
+            <div class="flex items-center space-x-2 shrink-0">
+              <span class="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded-md ${isBuy ? 'buy-badge' : 'sell-badge'}">
+                ${order.duration}
+              </span>
+              <i class="fa-solid fa-volume-high text-slate-400 text-xs"></i>
+            </div>
           </div>
         `;
       }).join('');
+
+      document.querySelectorAll('.order-card-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const num = Number(row.dataset.num);
+          const item = orders.find(o => o.num === num);
+          if (item) speakSingleOrder(item);
+        });
+      });
+
+      if (activeOrderNum !== null) {
+        const activeRow = ordersListContainer.querySelector(`[data-num="${activeOrderNum}"]`);
+        if (activeRow) {
+          activeRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
     }
 
-    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-      drawHistory = [];
-      renderHistory();
+    // Génère une nouvelle série complète de 50 ordres
+    function loadFreshSeries(announceToast = false) {
+      stopPlayback();
+      orders = generateFiftyOrders();
+      activeOrderNum = orders[0].num;
+      updateBannerForOrder(orders[0], 'PAROLE DU SEIGNEUR JÉSUS');
+      renderOrders();
+      if (announceToast) {
+        showToast('Nouvelle série de 50 ordres (10s / 7s) prête');
+      }
+    }
+
+    // Bouton "Nouvelle série de 50 ordres"
+    document.getElementById('newSeriesBtn').addEventListener('click', () => {
+      loadFreshSeries(true);
     });
 
-    // Lancement simultané de la Double Roue
-    spinBtn.addEventListener('click', () => {
-      if (isSpinning) return;
-      isSpinning = true;
-      spinBtn.disabled = true;
-
-      // Arrêt du chronomètre en cours pendant le nouveau tirage
-      stopTimer();
-
-      const activeTimes = getActiveIntervals();
-      const chosenDirIndex = Math.floor(Math.random() * DIRECTIONS.length);
-      const chosenTimeIndex = Math.floor(Math.random() * activeTimes.length);
-
-      const dirSliceAngle = 360 / DIRECTIONS.length;
-      const timeSliceAngle = 360 / activeTimes.length;
-
-      // Centre exact du quartier choisi (avec léger décalage naturel à l'intérieur du quartier)
-      const dirJitter = (Math.random() - 0.5) * (dirSliceAngle * 0.45);
-      const timeJitter = (Math.random() - 0.5) * (timeSliceAngle * 0.45);
-
-      const dirCenter = chosenDirIndex * dirSliceAngle + dirSliceAngle / 2 + dirJitter;
-      const timeCenter = chosenTimeIndex * timeSliceAngle + timeSliceAngle / 2 + timeJitter;
-
-      const currentDirMod = ((dirRotation % 360) + 360) % 360;
-      const targetDirMod = ((360 - dirCenter) % 360 + 360) % 360;
-      let deltaDir = targetDirMod - currentDirMod;
-      if (deltaDir < 0) deltaDir += 360;
-
-      const currentTimeMod = ((timeRotation % 360) + 360) % 360;
-      const targetTimeMod = ((360 - timeCenter) % 360 + 360) % 360;
-      let deltaTime = targetTimeMod - currentTimeMod;
-      if (deltaTime < 0) deltaTime += 360;
-
-      // Tours complets supplémentaires pour une rotation fluide réaliste
-      dirRotation += 360 * 6 + deltaDir;
-      timeRotation += 360 * 7 + deltaTime;
-
-      dirCanvas.style.transform = `rotate(${dirRotation}deg)`;
-      timeCanvas.style.transform = `rotate(${timeRotation}deg)`;
-
-      // Effet sonore de cliquetis décroissant pendant la rotation
-      let tickDelay = 60;
-      let elapsed = 0;
-      function scheduleTicks() {
-        if (!isSpinning || elapsed > 3100) return;
-        playTickSound();
-        elapsed += tickDelay;
-        tickDelay = Math.min(340, tickDelay * 1.14);
-        setTimeout(scheduleTicks, tickDelay);
+    // Bouton "Lire toute la séquence" / "Arrêter"
+    toggleSequenceBtn.addEventListener('click', () => {
+      if (isSequenceRunning) {
+        stopPlayback();
+        showToast('Lecture arrêtée');
+        return;
       }
-      scheduleTicks();
 
-      // Fin de l'animation (3.5s)
-      setTimeout(() => {
-        const resultDir = DIRECTIONS[chosenDirIndex].label;
-        const resultTime = activeTimes[chosenTimeIndex];
-        const isBuy = resultDir === 'ACHAT';
+      const queue = orders.filter(o => currentFilter === 'ALL' || o.side === currentFilter);
+      if (!queue.length) return;
 
-        // Mise à jour des badges sous les roues
-        dirBadge.textContent = resultDir;
-        dirBadge.className = `inline-block px-4 py-1.5 rounded-xl bg-slate-900/90 border ${
-          isBuy ? 'border-emerald-500/50 text-emerald-400' : 'border-rose-500/50 text-rose-400'
-        } text-sm font-black`;
+      stopPlayback();
+      const sessionId = sequenceSessionId;
+      isSequenceRunning = true;
+      seqBtnLabel.textContent = 'Arrêter';
+      seqBtnIcon.className = 'fa-solid fa-stop';
 
-        timeBadge.textContent = `${resultTime.code} (${resultTime.formatted})`;
+      let idx = 0;
 
-        // Mise à jour du panneau de résultat central
-        resultCard.classList.remove('glow-buy', 'glow-sell');
-        resultCard.classList.add(isBuy ? 'glow-buy' : 'glow-sell');
-
-        resultSignalText.innerHTML = `
-          <span class="${isBuy ? 'text-emerald-400' : 'text-rose-400'}">${resultDir}</span>
-          <span class="text-slate-500 mx-1.5">•</span>
-          <span class="text-blue-400 font-mono-num">${resultTime.code}</span>
-        `;
-        resultSubText.textContent = `Expiration : ${resultTime.formatted} • Prêt pour le chrono`;
-
-        // Réglage automatique du chronomètre intégré
-        configureTimerForTimeframe(resultTime);
-
-        // Enregistrement dans l'historique de session
-        addHistoryEntry(resultDir, resultTime);
-
-        // Son de victoire et confettis
-        playWinFanfare();
-        if (typeof confetti === 'function') {
-          confetti({
-            particleCount: 55,
-            spread: 65,
-            origin: { y: 0.72 },
-            colors: isBuy ? ['#10b981', '#34d399', '#facc15', '#3b82f6'] : ['#f43f5e', '#fb7185', '#facc15', '#3b82f6']
-          });
+      function speakNextInSequence() {
+        if (!isSequenceRunning || sessionId !== sequenceSessionId || idx >= queue.length) {
+          stopPlayback();
+          return;
         }
 
-        isSpinning = false;
-        spinBtn.disabled = false;
-      }, 3550);
+        const item = queue[idx++];
+        activeOrderNum = item.num;
+        renderOrders();
+        updateBannerForOrder(item, `SÉQUENCE (${idx}/${queue.length})`);
+        setSpeakerVisualState(true, `Ordre #${String(item.num).padStart(2, '0')} en cours...`);
+
+        speakFrenchSentence(item.speechPayload, () => {
+          if (!isSequenceRunning || sessionId !== sequenceSessionId) return;
+          setSpeakerVisualState(true, `Pause ${pauseSeconds.toFixed(1)}s...`);
+          setTimeout(speakNextInSequence, Math.round(pauseSeconds * 1000));
+        });
+      }
+
+      speakNextInSequence();
     });
 
-    // Initialisation au chargement de la page
+    // Bouton "Copier les 50"
+    document.getElementById('copyAllBtn').addEventListener('click', () => {
+      if (!orders.length) return;
+      const lines = orders.map(o => `#${String(o.num).padStart(2, '0')} — ${o.instruction}`).join('\n');
+
+      let ok = false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = lines;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {
+        ok = false;
+      }
+
+      const markCopied = () => {
+        const iconEl = document.getElementById('copyBtnIcon');
+        const labelEl = document.getElementById('copyBtnLabel');
+        iconEl.className = 'fa-solid fa-check text-emerald-400';
+        labelEl.textContent = 'Copié !';
+        showToast('Les 50 ordres ont été copiés');
+        setTimeout(() => {
+          iconEl.className = 'fa-regular fa-copy';
+          labelEl.textContent = 'Copier les 50';
+        }, 1600);
+      };
+
+      if (ok) {
+        markCopied();
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines)
+          .then(markCopied)
+          .catch(() => showToast('Copie non autorisée dans ce navigateur', true));
+      } else {
+        showToast('Copie non autorisée dans ce navigateur', true);
+      }
+    });
+
+    // Filtres : Tous (50), Achète, Vend
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === currentFilter;
+          b.className = active
+            ? 'filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white transition'
+            : 'filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-700 transition';
+        });
+        renderOrders();
+      });
+    });
+
+    // Curseur de débit de parole
+    document.getElementById('rateSlider').addEventListener('input', (e) => {
+      speechRate = parseFloat(e.target.value) || 0.95;
+      document.getElementById('rateValueDisplay').textContent = `${speechRate.toFixed(2)}x`;
+    });
+
+    // Curseur de pause entre deux ordres
+    document.getElementById('pauseSlider').addEventListener('input', (e) => {
+      pauseSeconds = parseFloat(e.target.value) || 0.6;
+      document.getElementById('pauseValueDisplay').textContent = `${pauseSeconds.toFixed(1)}s`;
+    });
+
+    // Génération automatique des 50 ordres au chargement
     window.addEventListener('DOMContentLoaded', () => {
-      renderTimeFilterButtons();
-      rebuildAllWheels();
-      configureTimerForTimeframe(TIME_INTERVALS[1]); // S15 par défaut
+      loadFreshSeries(false);
     });
   </script>
 </body>
 </html>
+```
